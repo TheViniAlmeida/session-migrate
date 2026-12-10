@@ -3,7 +3,7 @@
 OpenCode 1.17.20 uses `import/export --pure` and nested message/part bundles.
 OpenCode 2.0 and 2.1 use `session import/export --standalone` and flat typed messages.
 Native import detects the installed client and selects its transfer schema.
-Convert-only output remains legacy unless `--target-cli-version 2.0.22` or another accepted 2.0.x/2.1.x release is set.
+Convert-only output remains legacy unless `--target-cli-version 2.0.22` or another accepted 2.0.x/2.1.x/2.2.x/2.5.x release is set.
 Unsupported schema series fail closed. The `opencode v` version prefix and
 custom suffixes are accepted; unvalidated exact releases receive schema-aware
 warnings. Local native gates cover stock 2.0.22, 2.0.23 and 2.1.1; CI keeps separate
@@ -79,8 +79,9 @@ fails import confirmation.
 PYTHONPATH=src python3 -m pytest -q tests/test_opencode_v2.py tests/test_opencode_v2_review.py tests/test_route_matrix.py
 ```
 
-The `opencode-v2` CI matrix entry installs **@opencode/cli@2.0.23** and
-`opencode-v21` installs **@opencode/cli@2.1.1** (the legacy
+The `opencode-v2` CI matrix entry installs **@opencode/cli@2.0.23**,
+`opencode-v21` installs **@opencode/cli@2.1.1**, `opencode-v22` installs
+**@opencode/cli@2.2.5** and `opencode-v25` installs **@opencode/cli@2.5.1** (the legacy
 package is opencode-ai), supplies `SESSION_MIGRATE_TEST_OPENCODE_V2`, and rejects
 skipped assigned tests. Native tests use synthetic transcripts, isolated HOME
 and XDG directories, an explicit credential-free config, and a deterministic
