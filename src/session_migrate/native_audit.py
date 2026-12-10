@@ -25,6 +25,7 @@ from session_migrate.audit_adapters import (
 )
 from session_migrate.canonical import CanonicalPolicy, SemanticWitness, hash_events
 from session_migrate.errors import SessionMigrateError
+from session_migrate.formats import opencode_v2
 from session_migrate.jsonl import (
     DEFAULT_MAX_RECORD_BYTES,
     DEFAULT_MAX_RECORDS,
@@ -357,7 +358,7 @@ def _known_opencode_opaque(raw: dict, event: Event, *, client: str | None = None
     if reason == "opencode_parent_session":
         parent = info.get("parentID")
         return (
-            client == "2.2.5"
+            client in opencode_v2.PARENT_AWARE_VERSIONS
             and event.provenance.record_type == "session"
             and event.provenance.record_index == 0
             and type(parent) is str

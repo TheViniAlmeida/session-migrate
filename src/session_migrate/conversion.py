@@ -691,7 +691,7 @@ def load_opencode_session(
     if not opencode.supported_version(observed_version):
         raise SessionMigrateError(
             "OpenCode source CLI version mismatch: expected "
-            f"{opencode.PINNED_OPENCODE_VERSION} or supported 2.0.x/2.1.x/2.2.x, "
+            f"{opencode.PINNED_OPENCODE_VERSION} or supported 2.0.x/2.1.x/2.2.x/2.5.x, "
             f"observed {observed_version}"
         )
     temporary_root = values.get("TMPDIR")
@@ -2220,7 +2220,7 @@ def install_opencode_artifact(
     if not opencode.supported_version(artifact.target_cli_version):
         raise SessionMigrateError(
             "automatic OpenCode import requires target metadata version 1.17.20 "
-            "or supported 2.0.x/2.1.x/2.2.x"
+            "or supported 2.0.x/2.1.x/2.2.x/2.5.x"
         )
     cli = _resolve_opencode_cli(target_cli, values)
     observed_version = _opencode_version(cli, values)
@@ -2752,7 +2752,7 @@ def _opencode_session_ids(cli: Path, environ: Mapping[str, str]) -> set[str]:
 def _opencode_session_exists(
     cli: Path, session_id: str, environ: Mapping[str, str], *, version: str | None = None
 ) -> bool:
-    """Use exact public export in 2.2.5: its root list deliberately omits children.
+    """Use exact public export in 2.2.5/2.5.1: their root lists omit children.
 
     Only the stock, version-pinned diagnostic proves absence. Transport errors,
     invalid exports and unexpected diagnostics fail closed. No transcript reaches
@@ -2761,7 +2761,7 @@ def _opencode_session_exists(
     server = environ.get("SESSION_MIGRATE_OPENCODE_SERVER")
     if server:
         return openchamber.session_exists(server, session_id, environ)
-    if (version or _opencode_version(cli, environ)) != "2.2.5":
+    if (version or _opencode_version(cli, environ)) not in opencode_v2.PARENT_AWARE_VERSIONS:
         return session_id in _opencode_session_ids(cli, environ)
     if (
         not isinstance(session_id, str)

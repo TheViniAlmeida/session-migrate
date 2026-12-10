@@ -1,4 +1,4 @@
-"""Public OpenCode 2.0/2.1/2.2 transfer schema support; no private database access.
+"""Public OpenCode 2.0/2.1/2.2/2.5 transfer schema support; no private database access.
 
 Legacy bundles are an internal portable projection only. Native v2 files always
 use SessionTransfer.Data (flat messages), not legacy message info/parts.
@@ -15,9 +15,18 @@ from typing import Any
 from session_migrate.errors import SessionMigrateError
 from session_migrate.formats.context_text import is_marked_synthetic_text, synthetic_text_metadata
 
-_VERSION = re.compile(r"(?:opencode v)?(2\.[012]\.\d+(?:[-+][0-9A-Za-z.-]+)?)")
+# The 2.3 and 2.4 series were never examined and stay unsupported.
+_VERSION = re.compile(r"(?:opencode v)?(2\.[0125]\.\d+(?:[-+][0-9A-Za-z.-]+)?)")
 VALIDATED_VERSION = "2.0.23"
-VALIDATED_VERSIONS = frozenset({"2.0.22", VALIDATED_VERSION, "2.1.1", "2.2.5"})
+VALIDATED_VERSIONS = frozenset({"2.0.22", VALIDATED_VERSION, "2.1.1", "2.2.5", "2.5.1"})
+# Exact releases whose transfer schema accepts parentID, time.busy (dropped by
+# stock on import) and marked synthetic context, and whose CLI session list
+# returns root sessions only.
+# Reading and auditing those exports is shared. Writing a parent, synthetic
+# context or a reviewed/native-context projection remains pinned to 2.2.5: its
+# provider-replay lowering was proven only there.
+PARENT_AWARE_VERSIONS = frozenset({"2.2.5", "2.5.1"})
+_SCHEMA_21_SERIES = ("2.1.", "2.2.", "2.5.")
 
 
 def version(value: str) -> str | None:
@@ -27,6 +36,8 @@ def version(value: str) -> str | None:
 
 def validated_version(value: str) -> str:
     release = version(value)
+    if release and release.startswith("2.5."):
+        return "2.5.1"
     if release and release.startswith("2.2."):
         return "2.2.5"
     return "2.1.1" if release and release.startswith("2.1.") else VALIDATED_VERSION
@@ -52,7 +63,7 @@ def from_legacy(
 ) -> dict[str, Any]:
     old = bundle["info"]
     release = version(old.get("version", ""))
-    schema_21 = bool(release and release.startswith(("2.1.", "2.2.")))
+    schema_21 = bool(release and release.startswith(_SCHEMA_21_SERIES))
     ref: dict[str, Any] = {}
     messages: list[dict[str, Any]] = []
     compact: set[str] = set()

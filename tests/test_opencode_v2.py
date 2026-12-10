@@ -350,7 +350,7 @@ def test_native_v2_isolated_import_export_dry_run_and_collision(tmp_path):
     for value in [env["HOME"], *(env[k] for k in env if k.startswith("XDG_"))]:
         Path(value).mkdir()
     release = conversion._opencode_version(Path(native), env)
-    assert release in {"2.0.22", "2.0.23", "2.1.1", "2.2.5"}
+    assert release in {"2.0.22", "2.0.23", "2.1.1", "2.2.5", "2.5.1"}
     target = artifact(tmp_path, release)
     # Include a native completed compaction and linked tool output from the Codex fixture.
     value = json.loads(target.native_bytes)

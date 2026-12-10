@@ -42,7 +42,7 @@ def test_pinned_v2_native_reopens_and_continues_same_session(tmp_path, compactio
         return result.stdout
 
     release = run(["--version"]).strip().removeprefix("opencode v")
-    assert release in {"2.0.22", "2.0.23", "2.1.1", "2.2.5"}
+    assert release in {"2.0.22", "2.0.23", "2.1.1", "2.2.5", "2.5.1"}
     source = codex.parse(Path(__file__).parent / "fixtures/codex-0.144.4/basic.jsonl")
     if not compaction:
         source = replace(

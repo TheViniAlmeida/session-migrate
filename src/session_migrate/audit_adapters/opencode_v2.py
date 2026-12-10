@@ -23,8 +23,9 @@ from session_migrate.audit_adapters import (
 from session_migrate.errors import SessionMigrateError
 from session_migrate.formats import opencode as parser
 from session_migrate.formats.context_text import is_marked_synthetic_text
+from session_migrate.formats.opencode_v2 import PARENT_AWARE_VERSIONS
 
-_CLIENTS = frozenset({"2.0.22", "2.0.23", "2.1.1", "2.2.5"})
+_CLIENTS = frozenset({"2.0.22", "2.0.23", "2.1.1", "2.2.5", "2.5.1"})
 
 MODEL = obj(
     {
@@ -238,7 +239,8 @@ def audit(value, snapshot, policy) -> AdapterResult:
     client = policy.client_version
     if client not in _CLIENTS:
         taxonomy.issue("unsupported_client_version", 0)
-    schema_21 = client in {"2.1.1", "2.2.5"}
+    schema_21 = client in {"2.1.1", "2.2.5", "2.5.1"}
+    parent_aware = client in PARENT_AWARE_VERSIONS
     info = value.get("info") if type(value) is dict else None
     info = info if type(info) is dict else {}
     grammar = obj(
@@ -247,9 +249,9 @@ def audit(value, snapshot, policy) -> AdapterResult:
                 {
                     "id": ID,
                     "projectID": ID,
-                    # The public 2.2.5 parent coordinate is checked separately
+                    # The public 2.2.5/2.5.1 parent coordinate is checked separately
                     # by the tree publisher; it does not prove a fork boundary.
-                    **({"parentID": ID} if client == "2.2.5" else {}),
+                    **({"parentID": ID} if parent_aware else {}),
                     "title": scalar(ACCOUNTING, str),
                     "agent": scalar(ACCOUNTING, str),
                     "model": MODEL,
@@ -261,7 +263,7 @@ def audit(value, snapshot, policy) -> AdapterResult:
                     "tokens": TOKENS,
                     "time": (
                         obj({**CLOCK.fields, "busy": scalar(LOSS, int)}, required=("created",))
-                        if client == "2.2.5"
+                        if parent_aware
                         else CLOCK
                     ),
                     "metadata": subtree(UNKNOWN),
@@ -272,9 +274,7 @@ def audit(value, snapshot, policy) -> AdapterResult:
                 required=("id", "projectID", "title", "location", "time", "cost", "tokens"),
             ),
             "messages": array(
-                dynamic(
-                    lambda item: message(item, schema_21=schema_21, context_text=client == "2.2.5")
-                )
+                dynamic(lambda item: message(item, schema_21=schema_21, context_text=parent_aware))
             ),
         },
         required=("info", "messages"),

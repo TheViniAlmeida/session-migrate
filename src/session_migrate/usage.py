@@ -44,6 +44,7 @@ _SCHEMAS = {
     ("opencode", "2.0.23"): "opencode-session-transfer-v2",
     ("opencode", "2.1.1"): "opencode-session-transfer-v2",
     ("opencode", "2.2.5"): "opencode-session-transfer-v2",
+    ("opencode", "2.5.1"): "opencode-session-transfer-v2",
 }
 
 

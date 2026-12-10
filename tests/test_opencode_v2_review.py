@@ -528,7 +528,9 @@ def test_legacy_loss_oracle_counts_only_lost_segmentation_or_order(
 def test_stock_v2_accepts_and_cold_exports_review_sources_and_fixed_targets(tmp_path, case):
     binary = os.environ.get("SESSION_MIGRATE_TEST_OPENCODE_V2")
     if not binary:
-        pytest.skip("set SESSION_MIGRATE_TEST_OPENCODE_V2 to stock 2.0.22, 2.0.23, 2.1.1 or 2.2.5")
+        pytest.skip(
+            "set SESSION_MIGRATE_TEST_OPENCODE_V2 to stock 2.0.22, 2.0.23, 2.1.1, 2.2.5 or 2.5.1"
+        )
     env = {
         "PATH": "/usr/bin:/bin",
         "LANG": "C.UTF-8",
@@ -555,7 +557,7 @@ def test_stock_v2_accepts_and_cold_exports_review_sources_and_fixed_targets(tmp_
         return result.stdout
 
     release = run("--version").strip().removeprefix("opencode v")
-    assert release in {"2.0.22", "2.0.23", "2.1.1", "2.2.5"}
+    assert release in {"2.0.22", "2.0.23", "2.1.1", "2.2.5", "2.5.1"}
     bundle = source_bundle(tmp_path)
     if case == "mixed":
         tool(bundle)["state"]["content"] = mixed_blocks()
@@ -611,7 +613,7 @@ def test_stock_v2_accepts_and_cold_exports_review_sources_and_fixed_targets(tmp_
             timeout=90,
         )
         assert rejected.returncode != 0
-        diagnostic = "Bad Request" if release in {"2.1.1", "2.2.5"} else "SchemaError"
+        diagnostic = "Bad Request" if release in {"2.1.1", "2.2.5", "2.5.1"} else "SchemaError"
         assert diagnostic in rejected.stderr
         missing = subprocess.run(
             [binary, "session", "export", bundle["info"]["id"], "--standalone"],
@@ -648,7 +650,9 @@ def test_stock_v2_accepts_and_cold_exports_review_sources_and_fixed_targets(tmp_
     else:
         assert not any(m["type"] == "compaction" for m in exported["messages"])
         private_fields = (
-            ("native",) if release in {"2.1.1", "2.2.5"} else ("providerContext", "providerState")
+            ("native",)
+            if release in {"2.1.1", "2.2.5", "2.5.1"}
+            else ("providerContext", "providerState")
         )
         for reason in (
             *private_fields,
