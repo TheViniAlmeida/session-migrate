@@ -8,6 +8,29 @@ O histórico do projeto original está em [CHANGELOG.md](CHANGELOG.md).
 Versões `.dev` são pré-releases do fork: integração na `next` não significa
 publicação no PyPI nem atualização automática das instalações existentes.
 
+## Não integrado — OpenCode 2.5.1 e regravação de resume do Claude 2.1.293
+
+- OpenCode 2.5.1 passa a ser cliente validado exato: detecção de versão,
+  `--target-cli-version 2.5.1`, identidade do servidor conectado (OpenChamber),
+  auditoria, uso e prova de título nativo. A série 2.3/2.4 continua recusada.
+- Exports da 2.5.1 com `parentID`, `time.busy` e contexto `synthetic` são lidos e
+  auditados como na 2.2.5. O export frio da 2.5.1 devolve o transfer da 2.2.5 com
+  as mesmas mensagens; as duas versões descartam na importação os marcadores de
+  runtime `time.busy` e `time.completed` da compactação; filhos são provados pelo export exato, porque a lista
+  do CLI só devolve raízes. Escrever pai, contexto nativo do Claude, portabilidade
+  revisada e publicação em árvore continuam presos à 2.2.5.
+- O limite de tamanho do executável vinculado à operação subiu de 256 MiB para
+  512 MiB: o ELF oficial da 2.5.1 tem cerca de 274 MB.
+- Novo seletor nativo `opencode-v25` no instalador, no runner e no CI.
+- Transcript do Claude 2.1.293 com bloco regravado depois de um resume deixa de
+  ser recusado quando cada cópia é a mesma mensagem (mesmos `uuid`, `parentUuid`,
+  `type`, `timestamp`, `message` e demais campos), difere só em `slug`, `promptId`,
+  `cwd` e `toolUseResult`, e a sequência física repete os originais em ordem.
+  Cada cópia omitida é contada como `opaque:duplicate_resume_rewrite_envelope`,
+  sem conteúdo; qualquer outra divergência continua erro. Cobertura permanece
+  UNKNOWN e a 2.1.293 não ganha autoridade de escrita ou auditoria.
+- Sem novos comandos, endpoints ou dependências. Instalação é uma etapa separada.
+
 ## 06/11/2026 — DEV22
 
 - Acrescentado suporte revisado ao carrier Claude 2.1.309 `nested_memory` do tipo

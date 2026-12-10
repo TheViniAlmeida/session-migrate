@@ -34,6 +34,7 @@ _STOCK_SHA256 = {
     "2.0.23": "a233de331f4438336e604d8e006fdab18e5911c4ece16de8e502eb61394c3586",
     "2.1.1": "0e81c77fcc27b263708b133bbf9880cd641060c20e22d3dec8a79b9a8db90450",
     "2.2.5": "8d060e1d2fbb9bb44cf09ae6ed1f3f6a7cff070b5227e2f90970132b23a92050",
+    "2.5.1": "68a16c6e3c1ee6d1872bfdc8d5f42aeedfed863cfff3fc4a69e895678d9e025b",
 }
 _TITLE = "Título nativo · Ação 🧪 日本語 — Ελληνικά"
 _MAX_COMMAND_BYTES = 4 * 1024 * 1024
@@ -65,7 +66,7 @@ def native_client(tmp_path: Path) -> _NativeClient:
     binary = Path(selected).resolve()
     if not binary.is_file() or not os.access(binary, os.X_OK):
         pytest.fail("native title binary is unavailable", pytrace=False)
-    if binary.stat().st_size > 256 * 1024 * 1024:
+    if binary.stat().st_size > 512 * 1024 * 1024:
         pytest.fail("native title binary exceeds the safety limit", pytrace=False)
     digest = _sha256(binary)
     if digest not in _STOCK_SHA256.values():

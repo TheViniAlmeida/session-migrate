@@ -34,6 +34,12 @@ VALIDATED_CLAUDE_VERSIONS = frozenset(
 )
 # Read-only metadata compatibility does not grant writer or audit authority.
 READABLE_CLAUDE_VERSIONS = VALIDATED_CLAUDE_VERSIONS | {"2.1.309"}
+DESKTOP_DUPLICATE_VERSION = "2.1.309"
+# Exact CLI releases whose resume rewrite was inspected: a contiguous re-append
+# of earlier records, in their original order, differing only in wrapper fields.
+# This is a reader contract only; it grants no writer or audit authority.
+RESUME_REWRITE_VERSIONS = frozenset({"2.1.293"})
+_DUPLICATE_ENVELOPE_VERSIONS = RESUME_REWRITE_VERSIONS | {DESKTOP_DUPLICATE_VERSION}
 TITLE_TYPES = {"custom-title": "customTitle", "ai-title": "aiTitle"}
 
 
@@ -259,11 +265,12 @@ def parse_records(
         if record.index in selected:
             continue
         if record.index in duplicate_indices:
-            reason = (
-                "duplicate_envelope_cwd_conflict"
-                if record.index in ambiguous_cwd
-                else "duplicate_desktop_message_envelope"
-            )
+            if record.index in ambiguous_cwd:
+                reason = "duplicate_envelope_cwd_conflict"
+            elif record.value.get("version") in RESUME_REWRITE_VERSIONS:
+                reason = "duplicate_resume_rewrite_envelope"
+            else:
+                reason = "duplicate_desktop_message_envelope"
             events.append(_opaque_event(record, reason))
             continue
         value = record.value
@@ -635,12 +642,12 @@ def _type_exact_json_equal(left: Any, right: Any) -> bool:
 
 
 def _same_desktop_message(first: JsonlRecord, repeated: JsonlRecord) -> bool:
-    """Recognize only the bounded 2.1.309 envelope repetition shapes."""
+    """Recognize only the bounded 2.1.309 and resume-rewrite repetition shapes."""
 
     for row in (first.value, repeated.value):
         kind = row.get("type")
         if kind not in {"user", "assistant", "attachment", "system"} or (
-            row.get("version") != "2.1.309"
+            row.get("version") not in _DUPLICATE_ENVELOPE_VERSIONS
         ):
             return False
         if kind == "system" and row.get("subtype") != "stop_hook_summary":
@@ -697,12 +704,16 @@ def _collapse_desktop_envelopes(
     by_uuid: dict[str, JsonlRecord] = {}
     duplicates: set[int] = set()
     ambiguous_cwd: set[int] = set()
-    for record in records:
+    positions: dict[str, int] = {}
+    resume_rewrites: list[tuple[int, int]] = []
+    for position, record in enumerate(records):
         uid = string(record.value.get("uuid"))
         first = by_uuid.get(uid) if uid else None
         if first is not None:
             if not _same_desktop_message(first, record):
                 raise SessionMigrateError("Claude transcript contains a duplicate record UUID")
+            if record.value.get("version") in RESUME_REWRITE_VERSIONS:
+                resume_rewrites.append((position, positions[uid]))
             duplicates.add(record.index)
             if ("cwd" in first.value) != ("cwd" in record.value) or (
                 not _type_exact_json_equal(first.value.get("cwd"), record.value.get("cwd"))
@@ -711,8 +722,30 @@ def _collapse_desktop_envelopes(
             continue
         if uid:
             by_uuid[uid] = record
+            positions[uid] = position
         unique.append(record)
+    _require_ordered_resume_runs(resume_rewrites)
     return unique, duplicates, ambiguous_cwd
+
+
+def _require_ordered_resume_runs(rewrites: Sequence[tuple[int, int]]) -> None:
+    """A resume rewrite replays earlier records in one physical run, in their order.
+
+    Each maximal run of physically adjacent copies must repeat strictly increasing
+    original positions, and an original may be rewritten at most once. A reordered
+    or repeated copy is not a proven rewrite and stays an error, even when each
+    pair is individually equal.
+    """
+
+    previous: tuple[int, int] | None = None
+    rewritten: set[int] = set()
+    for position, original in rewrites:
+        if original in rewritten or (
+            previous is not None and position == previous[0] + 1 and original <= previous[1]
+        ):
+            raise SessionMigrateError("Claude transcript contains a duplicate record UUID")
+        rewritten.add(original)
+        previous = (position, original)
 
 
 def _valid_preserved_compaction_back_edge(

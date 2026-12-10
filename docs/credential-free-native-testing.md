@@ -91,5 +91,8 @@ The additional `opencode-v2` job pins `@opencode/cli@2.0.23` and sets
 run without skips, exercising synthetic import/export, collisions, cold reopen
 and localhost-only continuation. The same native tests accept an explicitly supplied stock 2.0.22 binary and
 select its observed release in the artifact. Legacy `opencode` remains pinned
-to 1.17.20.
+to 1.17.20. The `opencode-v21`, `opencode-v22` and `opencode-v25` jobs pin
+2.1.1, 2.2.5 and 2.5.1; the 2.2.5 and 2.5.1 jobs also set
+`SESSION_MIGRATE_TEST_OPENCODE_V22` / `SESSION_MIGRATE_TEST_OPENCODE_V25` for their
+checksum-pinned exact-client modules.
 See [the v2 transfer contract](opencode-v2.md).

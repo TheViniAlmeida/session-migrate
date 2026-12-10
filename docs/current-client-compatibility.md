@@ -1,5 +1,87 @@
 # Current client compatibility
 
+## OpenCode 2.5.1 (December 2026)
+
+OpenCode **2.5.1** (`@opencode/cli-linux-x64@2.5.1`, ELF SHA-256
+`68a16c6e3c1ee6d1872bfdc8d5f42aeedfed863cfff3fc4a69e895678d9e025b`) is an exact
+validated client. The 2.3 and 2.4 series were not examined and stay unsupported;
+other 2.5.x releases select the 2.5 schema with an `unvalidated_target_version`
+warning, and native title/audit proofs require the exact 2.5.1 release.
+
+The native commands are `opencode session import [--directory D] FILE` and
+`opencode session export [ID]`, each with `--standalone` or `--server URL`; the
+historical `opencode import/export` commands no longer exist. The migrator already
+used the `session` commands for every 2.x client.
+
+Stock 2.5.1 imports the 2.2.5 transfer and cold-exports it as stock 2.2.5 does:
+the same message IDs, order and bodies, including marked `synthetic` context and
+`parentID`. A native gate compares every message and `info` field. The only
+differences allowed are the ones the same fixture also shows in stock 2.2.5:
+the generated `projectID`, the import clock `time.updated`, the default
+`info.model.variant` that may be added, and two runtime markers dropped on import,
+the session `time.busy` and a compaction's `time.completed`. These are
+pre-existing accounted losses. As in 2.2.5, the CLI list returns root sessions
+only; absence of an exact ID is proved by the stock `Session not found` export
+diagnostic.
+
+What changes for 2.5.1:
+
+- Version detection, `--target-cli-version 2.5.1`, connected `--server`
+  identity (`/api/info` version and PID) and OpenChamber discovery.
+- Audit, usage and native-title proofs for the exact client.
+- Reading and auditing `parentID`, `time.busy` (accounted as a loss when
+  present) and synthetic context in 2.5.1 exports, and exact-export existence checks for children.
+
+What stays pinned to 2.2.5: writing a session parent, Claude native-context and
+reviewed-portability projections, and tree publication. Their provider-replay
+lowering was proven only against 2.2.5; a 2.5.1 destination for them needs its
+own gate. A 2.2.5 artifact is still not installed through a 2.5.1 CLI, since the
+installer binds the transfer series of the artifact to the observed client.
+
+The stock ELF is about 274 MB. The prepared-operation client binding hashes the
+whole executable, so its bound was raised from 256 MiB to 512 MiB.
+
+The `opencode-v25` native selector installs the exact package and runs the
+shared v2 gates plus `tests/test_opencode_v25_native.py`: cold standalone
+transfer, connected-server import/API/discovery, a resumed persistent child
+through the loopback provider stub, exact-export child existence and the 2.2.5
+context transfer round-trip.
+
+## Claude Code 2.1.293 resume rewrite
+
+After a resume, Claude Code 2.1.293 can re-append an earlier block of the same
+transcript just before a `compact_boundary`. Each copy repeats a record with the
+same `uuid`, and differs only in wrapper fields. Before this change the reader
+refused the whole file with `Claude transcript contains a duplicate record UUID`.
+
+`RESUME_REWRITE_VERSIONS = {"2.1.293"}` extends the existing
+[duplicate envelope contract](claude-desktop-309.md#duplicate-envelope-contract)
+to that exact client, with one more condition:
+
+- Only `user`, `assistant`, `attachment` and `system`/`stop_hook_summary`
+  records qualify; a repeated `compact_boundary` stays an error.
+- `uuid`, `parentUuid`, `type`, `sessionId`, `timestamp`, `version`, `message`
+  and every other field must be type-exact equal. Only `slug`, `promptId`,
+  `cwd` and `toolUseResult` may differ (`toolUseResult` stays compared when a
+  truncated-file reminder is present).
+- Physically adjacent copies must repeat their originals in strictly increasing
+  order, and an original may be rewritten once. A reordered or repeated copy is
+  an error, even when each pair is equal.
+- The first occurrence is kept. Each omitted copy is an OPAQUE
+  `duplicate_resume_rewrite_envelope` event, counted in the manifest as
+  `opaque:duplicate_resume_rewrite_envelope` without content. A copy whose `cwd`
+  differs is counted as `duplicate_envelope_cwd_conflict` and requires an explicit
+  destination `--cwd`, as for Desktop 2.1.309.
+- The audit marks every copy `duplicate_envelope_unproven`/`duplicate_envelope_loss`;
+  coverage stays UNKNOWN. 2.1.293 is not added to the validated or readable
+  registries, so no writer, audit or tree authority is granted.
+
+Other versions, including 2.1.284–2.1.304 transcripts that show rewrites with
+changed parents or messages, keep the strict refusal. They need their own
+evidence before any acceptance.
+
+## November 2026 releases
+
 DEV14 adds OpenCode **2.2.5**, Claude Code **2.1.317 / 2.1.318** and Codex
 **0.166.0**, checked on 5 November 2026. The existing exact contracts below are
 retained. OpenCode recognizes the 2.2 transfer schema, but native title and audit

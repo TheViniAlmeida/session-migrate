@@ -102,6 +102,10 @@ from session_migrate.titles import (
     write_title_receipt,
 )
 
+# Native client executables are hashed in full to bind a prepared operation.
+# Stock OpenCode 2.5.1 ships a single 274 MB ELF, above the earlier 256 MiB bound.
+MAX_CLIENT_BYTES = 512 * 1024 * 1024
+
 _SHARED_DATABASE_SOURCES = {
     AgentFormat.HERMES,
     AgentFormat.MASTRACODE,
@@ -640,7 +644,7 @@ def _client_revision(path: Path | None) -> tuple | None:
         link = path.lstat()
         selected = path.resolve(strict=True)
         info = selected.stat()
-        if not selected.is_file() or info.st_size > 256 * 1024 * 1024:
+        if not selected.is_file() or info.st_size > MAX_CLIENT_BYTES:
             raise SessionMigrateError("prepared client is not a bounded regular file")
         digest = hashlib.sha256()
         descriptor = os.open(selected, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -1431,8 +1435,8 @@ def _observe_native_title(state: _PreparedState, session: Session) -> TitleRecei
         return TitleReceipt.verified_native(
             built.artifact.title_plan, observed=session.title, cli_version=observed_version
         )
-    if observed_version == "2.2.5":
-        # Its CLI list intentionally exposes roots only. The exact public
+    if observed_version in opencode_v2.PARENT_AWARE_VERSIONS:
+        # Their CLI list intentionally exposes roots only. The exact public
         # export already captured by identity verification includes children.
         from session_migrate.formats import opencode
 

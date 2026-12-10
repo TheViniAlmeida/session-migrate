@@ -96,3 +96,18 @@ before copying the session again.
 OpenCode 2.0.27 destination titles were separately verified through native
 import, public discovery and an independent cold export. This title proof does
 not enable new summary/return/update guarantees for that version.
+
+## OpenCode 2.5.1 backends
+
+OpenChamber backends running stock OpenCode 2.5.1 are accepted. The backend and
+the selected CLI must both report exactly `2.5.1`; a CLI and server of different
+versions remain an error. Select the destination schema with
+`--target-cli-version 2.5.1`, or omit it to use the detected CLI version. A
+bundle prepared for 2.2.5 is not installed through a 2.5.1 backend.
+
+The connected-server gate covers `/api/info` identity, exact session lookup
+(404 for an absent ID), paginated listing including children, directory/title
+discovery, `session import`/`export --server`, and a persistent child resumed
+after a server restart. Native parents, Claude native-context and reviewed
+portability destinations remain exact 2.2.5 contracts; see
+[current client compatibility](current-client-compatibility.md#opencode-251-december-2026).

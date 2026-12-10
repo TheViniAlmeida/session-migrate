@@ -133,7 +133,7 @@ case "$client" in
       'tests/test_opencode_kilo_corpus_native.py::test_exact_client_cold_import_export_and_continuation_preserve_prefix[opencode]'
     )
     ;;
-  opencode-v2|opencode-v21|opencode-v22)
+  opencode-v2|opencode-v21|opencode-v22|opencode-v25)
     tests=(
       tests/test_opencode_v2.py::test_native_v2_isolated_import_export_dry_run_and_collision
       tests/test_opencode_v2_native.py
@@ -150,6 +150,8 @@ case "$client" in
         tests/test_tree_operations.py::test_stock_225_three_levels_cold_export_and_child_collision
         tests/test_tree_publication_mode.py::test_stock_225_default_independent_publishes_three_visible_roots
       )
+    elif [[ "$client" == opencode-v25 ]]; then
+      tests+=(tests/test_opencode_v25_native.py)
     fi
     ;;
   openhands)
