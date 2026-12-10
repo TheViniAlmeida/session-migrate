@@ -331,6 +331,7 @@ def _native_source_order(
         "inactive_or_metadata_conversation_record",
         "non_conversation_record",
         "duplicate_desktop_message_envelope",
+        "duplicate_resume_rewrite_envelope",
         "duplicate_envelope_cwd_conflict",
     }
     for event in events:
